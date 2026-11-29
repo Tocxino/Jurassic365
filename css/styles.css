@@ -267,3 +267,38 @@ main { max-width: 1200px; margin: 0 auto; padding: 24px; }
 .info-wiki summary { cursor: pointer; font-weight: 700; padding: 10px 0; color: var(--ambar); }
 .info-wiki p { color: var(--texto); margin: 0 0 10px; }
 .info-wiki small { display: block; color: var(--suave); padding-bottom: 12px; }
+
+/* Foro de comentarios */
+.burbuja {
+  position: absolute; bottom: 8px; right: 8px;
+  background: rgba(0,0,0,.65); color: var(--texto); font-size: .75rem;
+  padding: 2px 8px; border-radius: 999px;
+}
+.foro { margin-top: 24px; }
+.foro h3 { margin: 0 0 12px; }
+.foro-mensajes {
+  display: flex; flex-direction: column; gap: 10px;
+  max-height: 340px; overflow-y: auto; padding: 4px 2px 8px;
+}
+.mensaje {
+  align-self: flex-start; max-width: 80%;
+  background: var(--tarjeta); border: 1px solid var(--borde);
+  border-radius: 14px 14px 14px 4px; padding: 8px 14px;
+}
+.mensaje.mio {
+  align-self: flex-end; background: #3a2c12; border-color: var(--ambar-osc);
+  border-radius: 14px 14px 4px 14px;
+}
+.mensaje-cabecera { display: flex; gap: 10px; align-items: baseline; font-size: .82rem; margin-bottom: 2px; }
+.mensaje-cabecera strong { color: var(--ambar); }
+.mensaje-cabecera span { color: var(--suave); }
+.mensaje-cabecera .borrar { font-size: .78rem; margin-left: auto; color: var(--suave); }
+.mensaje-texto { white-space: pre-wrap; word-wrap: break-word; }
+.foro-form { display: flex; gap: 10px; margin-top: 12px; align-items: flex-end; }
+.foro-form textarea {
+  flex: 1; resize: vertical; min-height: 46px;
+  background: #0b120e; color: var(--texto); border: 1px solid var(--borde);
+  border-radius: 12px; padding: 10px 12px; font: inherit;
+}
+.foro-form textarea:focus { outline: none; border-color: var(--ambar); }
+.foro-form .btn:disabled { opacity: .6; cursor: wait; }
