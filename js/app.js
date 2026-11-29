@@ -7,7 +7,8 @@ const estado = {
   datos: null,        // respuesta completa de la API
   filtro: 'todos',
   categoria: 'final',
-  abierto: null       // día abierto en el modal
+  abierto: null,      // día abierto en el modal
+  comentarios: {}     // foro de cada día ya cargado: { dia: [...] }
 };
 
 const CATEGORIAS = [
@@ -182,6 +183,7 @@ function pintarGaleria() {
           <img src="${imagen(d)}" alt="${esc(d.nombre)}" loading="lazy" onerror="this.src='${SILUETA}'">
           <span class="nota ${d.resumen ? '' : 'sin'}">${nota}</span>
           ${!d.miVoto ? '<span class="falta">Te falta</span>' : ''}
+          ${d.nComentarios ? `<span class="burbuja">💬 ${d.nComentarios}</span>` : ''}
         </div>
         <div class="tarjeta-pie">
           <span class="num">#${d.dia}${d.esHoy ? ' · HOY' : ''}</span>
@@ -273,8 +275,96 @@ function abrirDetalle(dia) {
       </details>` : ''}
     ${resumen}
     ${votos}
-    ${formulario}`;
+    ${formulario}
+    <section class="foro">
+      <h3>Comentarios</h3>
+      <div id="foro-mensajes" class="foro-mensajes"><p class="vacio">Cargando comentarios…</p></div>
+      <form class="foro-form" onsubmit="enviarComentario(event, ${d.dia})">
+        <textarea name="texto" maxlength="1000" rows="2" placeholder="¿Qué opinas de ${esc(d.nombre)}?"
+                  onkeydown="if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) this.form.requestSubmit()"></textarea>
+        <button class="btn" type="submit">Enviar</button>
+      </form>
+    </section>`;
   $('#modal').classList.remove('oculto');
+  cargarComentarios(d.dia);
+}
+
+/* ================= Foro de comentarios ================= */
+
+function horaBonita(iso) {
+  return new Date(iso).toLocaleString('es-MX', {
+    timeZone: CONFIG.ZONA_HORARIA, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+  });
+}
+
+function pintarComentarios(dia) {
+  const cont = $('#foro-mensajes');
+  if (!cont || estado.abierto !== dia) return;
+  const lista = estado.comentarios[dia];
+  if (!lista) return;
+  if (!lista.length) {
+    cont.innerHTML = '<p class="vacio">Nadie ha comentado todavía. ¡Sé el primero!</p>';
+    return;
+  }
+  cont.innerHTML = lista.map(c => `
+    <div class="mensaje ${c.esMio ? 'mio' : ''}">
+      <div class="mensaje-cabecera">
+        <strong>${esc(c.usuario)}</strong>
+        <span>${horaBonita(c.fecha)}</span>
+        ${c.esMio ? `<button class="btn-link borrar" onclick="borrarComentario('${esc(c.id)}', ${dia})">Borrar</button>` : ''}
+      </div>
+      <div class="mensaje-texto">${esc(c.texto)}</div>
+    </div>`).join('');
+  cont.scrollTop = cont.scrollHeight;
+}
+
+function actualizarConteo(dia) {
+  const d = estado.datos.dinos.find(x => x.dia === dia);
+  if (d) d.nComentarios = estado.comentarios[dia].length;
+  pintarGaleria();
+}
+
+async function cargarComentarios(dia) {
+  pintarComentarios(dia);  // lo que ya teníamos, mientras llega lo nuevo
+  try {
+    const r = await API.comentarios(dia);
+    estado.comentarios[dia] = r.comentarios;
+    pintarComentarios(dia);
+  } catch (err) {
+    manejarError(err);
+  }
+}
+
+async function enviarComentario(evento, dia) {
+  evento.preventDefault();
+  const caja = evento.target.texto;
+  const texto = caja.value.trim();
+  if (!texto) return;
+  const boton = evento.target.querySelector('button');
+  boton.disabled = true;
+  try {
+    const r = await API.comentar(dia, texto);
+    estado.comentarios[dia] = r.comentarios;
+    caja.value = '';
+    pintarComentarios(dia);
+    actualizarConteo(dia);
+  } catch (err) {
+    manejarError(err);
+  } finally {
+    boton.disabled = false;
+  }
+}
+
+async function borrarComentario(id, dia) {
+  if (!confirm('¿Borrar tu comentario?')) return;
+  try {
+    const r = await API.borrarComentario(id);
+    estado.comentarios[dia] = r.comentarios;
+    pintarComentarios(dia);
+    actualizarConteo(dia);
+  } catch (err) {
+    manejarError(err);
+  }
 }
 
 function cerrarDetalle() {

@@ -44,5 +44,17 @@ const API = {
 
   calificar(dia, peligrosidad, diseno, nombre) {
     return this.llamar('calificar', { dia, peligrosidad, diseno, nombre });
+  },
+
+  comentarios(dia) {
+    return this.llamar('comentarios', { dia });
+  },
+
+  comentar(dia, texto) {
+    return this.llamar('comentar', { dia, texto });
+  },
+
+  borrarComentario(id) {
+    return this.llamar('borrarComentario', { id });
   }
 };
